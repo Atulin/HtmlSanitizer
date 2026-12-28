@@ -1,18 +1,25 @@
 {
 	"name": "@angius/htmlsanitizer",
-	"version": "3.2.0",
+	"version": "3.2.1",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/Atulin/HtmlSanitizer.git"
 	},
-	"exports": [
-		"./src/HtmlSanitizer.ts"
-	],
+	"exports": {
+		".": {
+			"types": "./dist/HtmlSanitizer.d.ts",
+			"default": "./dist/HtmlSanitizer.js"
+		},
+		"./min": {
+			"types": "./dist/HtmlSanitizer.d.ts",
+			"default": "./dist/HtmlSanitizer.min.js"
+		}
+	},
 	"files": [
-		"./dist/*.js",
-		"./dist/*.d.ts"
+		"./dist/**/*.js",
+		"./dist/**/*.d.ts"
 	],
-	"types": "./src/HtmlSanitizer.d.ts",
+	"types": "./dist/HtmlSanitizer.d.ts",
 	"type": "module",
 	"bugs": {
 		"url": "https://github.com/Atulin/HtmlSanitizer/issues"
@@ -42,8 +49,5 @@
 		"@biomejs/biome": "2.6.12",
 		"@types/bun": "^1.5.0",
 		"typescript": "^7.1.2"
-	},
-	"dependencies": {
-		"bun-plugin-isolated-decl": "^0.2.9"
 	}
 }
