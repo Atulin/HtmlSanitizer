@@ -1,6 +1,6 @@
 {
 	"name": "@angius/htmlsanitizer",
-	"version": "3.1.0+1",
+	"version": "3.2.0",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/atulin/HtmlSanitizer.git"
@@ -26,7 +26,9 @@
 	],
 	"license": "MIT",
 	"scripts": {
-		"build": "bun build ./src/HtmlSanitizer.ts --outdir ./dist --format esm --dts"
+		"build": "bun run --parallel 'build:*'",
+		"build:full": "bun build ./src/HtmlSanitizer.ts --outdir ./dist --format esm --dts",
+		"build:min": "bun build ./src/HtmlSanitizer.ts --outdir ./dist --format esm --minify --entry-naming '[dir]/[name].min.js'"
 	},
 	"compilerOptions": {
 		"strict": true,

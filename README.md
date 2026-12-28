@@ -1,110 +1,133 @@
-# JS Html Sanitizer
+# HTML Sanitizer
 
-Client-side HTML Sanitizer (front-end only, i.e. "needs a browser", won't work in `Node`) to prevent XSS and unwanted tags in UGC.
+Client-side HTML sanitizer for browsers. It uses the DOM (`DOMParser`) to parse and sanitize untrusted HTML, helping prevent XSS and unwanted markup in user-generated content.
 
-* Very fast (8000 ops/sec)
-* Very small (4kb *unminified!*)
-* Zero dependency, vanilla JS, works even in IE (duh)
+- Written in TypeScript (ships ESM build + type definitions)
+- Fast (DOM-based parsing, not regex)
+- Small (~4.5 KB unminified, ~2.4 KB minified ESM build)
+- Zero runtime dependencies
 
-> Please note: to prevent XSS attacks you should always sanitize input **on the server too**. *Never trust the client!*
+> **Important:** Always sanitize untrusted input on the server too. Never trust client-side sanitization alone.
 
 ## Install
 
-```html
-<script src="https://cdn.jsdelivr.net/npm/@jitbit/htmlsanitizer@latest/HtmlSanitizer.min.js"></script>
-```
-
-or
-
 ```sh
-npm install @jitbit/htmlsanitizer
+npm install @angius/htmlsanitizer
 ```
-
-(simply puts the script into `/node_modules`)
 
 ## Usage
 
+```ts
+import { HtmlSanitizer } from "@angius/htmlsanitizer";
+
+const sanitizer = new HtmlSanitizer();
+
+sanitizer.SanitizeHtml("<div><script>alert('xss!')</script></div>");
+// "<div></div>"
+
+sanitizer.SanitizeHtml('<a onclick="alert(\'xss\')"></a>');
+// "<a></a>"
+
+sanitizer.SanitizeHtml('<a href="javascript:alert(\'xss\')"></a>');
+// "<a></a>"
+```
+
+### Allow an element for a single call
+
+Pass a CSS selector as the second argument to allow matching elements that would otherwise be removed:
+
+```ts
+sanitizer.SanitizeHtml('<input type="checkbox">', "input[type=checkbox]");
+// '<input type="checkbox">'
+```
+
+### Filter elements with a callback
+
+You can pass a filter function as the third argument. Return `true` to keep the element, `false` to remove it:
+
+```ts
+sanitizer.SanitizeHtml(
+  '<a href="https://example.com">ok</a><a href="https://bad.example">no</a>',
+  undefined,
+  (el) => el.getAttribute("href") !== "https://bad.example",
+);
+// '<a href="https://example.com">ok</a>'
+```
+
+### Browser / ESM usage
+
+The package is published as an ES module. In the browser, load it as a module:
+
 ```html
-<script>
-    var html;
-    
-    //run with default settings
-    html = HtmlSanitizer.SanitizeHtml("<div><script>alert('xss!');</sc" + "ript></div>"); //returns "<div></div>";
-    html = HtmlSanitizer.SanitizeHtml("<a onclick=\"alert('xss')\"></a>"); //returns "<a></a>";
-    html = HtmlSanitizer.SanitizeHtml("<a href=\"javascript:alert('xss')\"></a>"); //returns "<a></a>";
-    
-    //permanently allow a tag for all future invocations
-    HtmlSanitizer.AllowedTags['FORM'] = true;
-    html = HtmlSanitizer.SanitizeHtml("<form></form>"); //returns "<form></form>";
-    
-    //allow somthing only once by specifying a selector
-    html = HtmlSanitizer.SanitizeHtml("<input type=checkbox>", "input[type=checkbox]"); //returns "<input type=\"checkbox\">";
+<script type="module">
+  import { HtmlSanitizer } from "https://cdn.jsdelivr.net/npm/@angius/htmlsanitizer@latest/dist/HtmlSanitizer.min.js";
+
+  const sanitizer = new HtmlSanitizer();
+  const clean = sanitizer.SanitizeHtml("<p>Hello</p>");
 </script>
 ```
 
-The sanitizer uses [whitelisting](https://en.wikipedia.org/wiki/Whitelisting) approach (as opposed to "blacklisting") to clean out everything that's not allowed.
+## How it works
 
-## Speed & Benchmarks
+The sanitizer uses a [whitelisting](https://en.wikipedia.org/wiki/Whitelisting) approach: tags, attributes, CSS properties, URI attributes, and URL protocols that are not explicitly allowed are removed.
 
-It uses browser/DOM to parse the html by using `DOMParser` object (hence the browser "front-end only" requirement) which makes it **much faster** than "pure JavaScript" sanitizers.
+`FORM` and `GOOGLE-SHEETS-HTML-ORIGIN` nodes are converted to `div` elements instead of being dropped, so their contents are preserved.
 
-Tested on `https://www.bbc.co.uk` homepage - the page is sanitized **~370 times per second** on an i5 core CPU in Firefox Quantum (tested via `benchmark.js`)
+## Configuration
 
-Comparing HtmlSanitizer vs DOMPurify benchmark:
+`HtmlSanitizer` is configured per instance via whitelist objects (`Record<string, boolean>`):
 
-```txt
-starting benchmark...
-HtmlSanitizer x 8,048 ops/sec ±3.37% (44 runs sampled)
-DOMPurify x 5,195 ops/sec ±3.30% (57 runs sampled)
-Fastest is HtmlSanitizer
+- `tagWhitelist` — allowed HTML tag names (uppercase)
+- `attributeWhitelist` — allowed attribute names (lowercase)
+- `cssWhitelist` — allowed CSS properties
+- `schemaWhiteList` — allowed URL protocols/schemas (e.g. `https:`)
+- `uriAttributes` — attributes treated as URI-bearing (checked against `schemaWhiteList`)
+
+```ts
+const sanitizer = new HtmlSanitizer();
+
+// Disallow a tag
+sanitizer.tagWhitelist["TABLE"] = false;
+
+// Allow a tag
+sanitizer.tagWhitelist["SCRIPT"] = true;
+
+// Allow an attribute
+sanitizer.attributeWhitelist["class"] = true;
 ```
 
-## Tags allowed by default
+## Defaults
 
-`a, abbr, b, blockquote, body, br, center, code, div, em, font, h1, h2, h3, h4, h5, h6, hr, i, img, label, li, ol, p, pre, small, source, span, strong, table, tbody, tr, td, th, thead, ul, u, video`
+### Tags allowed by default
 
-## Attributes allowed by default
+`A, ABBR, B, BLOCKQUOTE, BODY, BR, CENTER, CODE, DD, DIV, DL, DT, EM, FONT, H1, H2, H3, H4, H5, H6, HR, I, IMG, LABEL, LI, OL, P, PRE, SMALL, SOURCE, SPAN, STRONG, SUB, SUP, TABLE, TBODY, TR, TD, TH, THEAD, UL, U, VIDEO`
 
-`align, color, controls, height, href, src, style, target, title, type, width`
+### Attributes allowed by default
 
-## CSS styles allowed by default
+`align, color, controls, height, href, id, src, style, target, title, type, width`
 
-`color, background-color, font-size, text-align, text-decoration, font-weight`
+### CSS properties allowed by default
 
-## Schemas allowed by default
+`align, background-color, color, font-size, font-weight, height, text-align, text-decoration, width`
+
+### URL protocols allowed by default
 
 `http:, https:, data:, m-files:, file:, ftp:, mailto:, pw:`
 
-(allowed in 'src', 'href' and similar "uri-attributes". To clean up stuff like `<a href='javascript:alert()'></a>`)
-
-## Configuring
-
-Allowed tags, attributes, schemas and styles are listed in `AllowedTags`, `AllowedAttributes`, `AllowedSchemas` and `AllowedCssStyles` public properties. To disallow a tag remove it from the dictionary like this:
-
-```javascript
-delete HtmlSanitizer.AllowedTags['TABLE']; //mind the uppercase
-```
-
-To add an allowed tag globally:
-
-```javascript
-HtmlSanitizer.AllowedTags['SCRIPT'] = true; //mind the uppercase
-```
-
-To allow an extra tag only once during invocation - specify extra selector to allow in the second parameter
-
-```javascript
-var html = HtmlSanitizer.SanitizeHtml("<input type=checkbox>", "input[type=checkbox]");
-```
+Allowed on URI attributes (`href`, `action`, `src`) to block values like `javascript:...`.
 
 ## Browser support
 
-Supported by all major browsers, IE10 and higher.
+Requires a browser environment with `DOMParser` and DOM APIs. The published build targets modern ESM-capable browsers.
 
-## BUT WHY?
+## Why?
 
 > Why create a front-end HTML sanitizer if the input has to be sanitized on the server anyway?
 
-Users often copy-paste awful HTML generated by MS Word, MS Outlook or Apple Mail that needs a clean-up. Or you need to remove excessive formatting in an WYSIWYG editor. Or you need to display an (ugly) email message in a (beatuful) mobile app. Or (my favorite) you simply need to ease the load in the server-side sanitizer. And many many other use-cases.
+Users often copy-paste messy HTML from Word, Outlook, or email clients that needs cleanup. It is also useful for cleaning WYSIWYG editor output, displaying rich content safely in a client app, or reducing the load on server-side sanitization.
+
+## License
+
+MIT
 
 &copy; [Jitbit](https://www.jitbit.com/)

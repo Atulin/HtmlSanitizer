@@ -1,102 +1,33 @@
-const _parser = new DOMParser();
+import { type AttributeName, attributes } from "./lists/attributes.js";
+import { type CssPropertyName, cssProperties } from "./lists/css.js";
+import { type ProtocolName, protocols } from "./lists/protocols.js";
+import { type TagName, tags } from "./lists/tags.js";
+import { type UriAttributeName, uriAttributes } from "./lists/uri.js";
+
+type Whitelist<T extends string> = Record<string, boolean> & Record<T, boolean>;
+
+const makeWhitelist = <T extends string>(items: readonly T[]): Whitelist<T> => {
+	return Object.fromEntries(
+		items.map((item) => [item, true]),
+	) as Whitelist<T>;
+};
 
 export class HtmlSanitizer {
-	public tagWhitelist: Record<string, boolean> = {
-		A: true,
-		ABBR: true,
-		B: true,
-		BLOCKQUOTE: true,
-		BODY: true,
-		BR: true,
-		CENTER: true,
-		CODE: true,
-		DD: true,
-		DIV: true,
-		DL: true,
-		DT: true,
-		EM: true,
-		FONT: true,
-		H1: true,
-		H2: true,
-		H3: true,
-		H4: true,
-		H5: true,
-		H6: true,
-		HR: true,
-		I: true,
-		IMG: true,
-		LABEL: true,
-		LI: true,
-		OL: true,
-		P: true,
-		PRE: true,
-		SMALL: true,
-		SOURCE: true,
-		SPAN: true,
-		STRONG: true,
-		SUB: true,
-		SUP: true,
-		TABLE: true,
-		TBODY: true,
-		TR: true,
-		TD: true,
-		TH: true,
-		THEAD: true,
-		UL: true,
-		U: true,
-		VIDEO: true,
-	};
+	public tagWhitelist = makeWhitelist<TagName>(tags);
+	public attributeWhitelist = makeWhitelist<AttributeName>(attributes);
+	public cssWhitelist = makeWhitelist<CssPropertyName>(cssProperties);
+	public uriAttributes = makeWhitelist<UriAttributeName>(uriAttributes);
+	public schemaWhiteList = makeWhitelist<ProtocolName>(protocols);
 
 	private contentTagWhiteList: Record<string, boolean> = {
 		FORM: true,
 		"GOOGLE-SHEETS-HTML-ORIGIN": true,
 	}; //tags that will be converted to DIVs
 
-	public attributeWhitelist: Record<string, boolean> = {
-		align: true,
-		color: true,
-		controls: true,
-		height: true,
-		href: true,
-		id: true,
-		src: true,
-		style: true,
-		target: true,
-		title: true,
-		type: true,
-		width: true,
-	};
-
-	public cssWhitelist: Record<string, boolean> = {
-		"background-color": true,
-		color: true,
-		"font-size": true,
-		"font-weight": true,
-		"text-align": true,
-		"text-decoration": true,
-		width: true,
-	};
-
-	public schemaWhiteList: string[] = [
-		"http:",
-		"https:",
-		"data:",
-		"m-files:",
-		"file:",
-		"ftp:",
-		"mailto:",
-		"pw:",
-	]; //which "protocols" are allowed in "href", "src" etc
-
-	public uriAttributes: Record<string, boolean> = {
-		href: true,
-		action: true,
-		src: true,
-	};
-
 	public SanitizeHtml = (
 		htmlString: string,
 		extraSelector?: string,
+		filter?: (element: HTMLElement) => boolean,
 	): string => {
 		let input = htmlString.trim();
 		if (input === "") {
@@ -112,7 +43,9 @@ export class HtmlSanitizer {
 			input = `<body>${input}</body>`;
 		} //add "body" otherwise some tags are skipped, like <style>
 
-		const doc = _parser.parseFromString(input, "text/html");
+		const parser = new DOMParser();
+
+		const doc = parser.parseFromString(input, "text/html");
 
 		//DOM clobbering check
 		if (doc.body.tagName !== "BODY") {
@@ -123,6 +56,10 @@ export class HtmlSanitizer {
 			(doc.createElement as unknown as HTMLElement).remove();
 		}
 
+		const allowedSchemas = Object.entries(this.schemaWhiteList)
+			.filter(([_, allowed]) => allowed)
+			.map(([key]) => key);
+
 		const makeSanitizedCopy = (node: HTMLElement | Node): Node => {
 			let newNode: HTMLElement | Node;
 			if (node.nodeType === Node.TEXT_NODE) {
@@ -132,7 +69,8 @@ export class HtmlSanitizer {
 				node instanceof HTMLElement &&
 				(this.tagWhitelist[node.tagName] ||
 					this.contentTagWhiteList[node.tagName] ||
-					(extraSelector && node.matches(extraSelector)))
+					(extraSelector && node.matches(extraSelector))) &&
+				(!filter || filter(node))
 			) {
 				//is tag allowed?
 				if (this.contentTagWhiteList[node.tagName]) {
@@ -168,7 +106,7 @@ export class HtmlSanitizer {
 									attr.value.indexOf(":") > -1 &&
 									!this.startsWithAny(
 										attr.value,
-										this.schemaWhiteList,
+										allowedSchemas,
 									)
 								) {
 									continue;

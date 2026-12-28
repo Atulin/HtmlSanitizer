@@ -14,8 +14,9 @@
 
     <script type="module">
         import {HtmlSanitizer} from "./dist/HtmlSanitizer.js";
+
         const sanitizer = new HtmlSanitizer();
-    QUnit.test("Html Sanitizer", function( assert ) {
+    QUnit.test("Html Sanitizer", ( assert ) => {
 		assert.equal(sanitizer.SanitizeHtml('<p>Hello world!</p><img src="https://picsum.photos/200" name="createElement">'), '<p>Hello world!</p><img src="https://picsum.photos/200">');
 		assert.equal(sanitizer.SanitizeHtml('<p>Hello world!</p><img src="https://picsum.photos/200" name="body">'), '<p>Hello world!</p><img src="https://picsum.photos/200">');
         assert.equal(sanitizer.SanitizeHtml('<p>Hello world!</p><img src="https://picsum.photos/200" id="createElement">'), '<p>Hello world!</p><img src="https://picsum.photos/200">');
