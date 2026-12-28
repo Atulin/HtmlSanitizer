@@ -7,17 +7,15 @@ import { type UriAttributeName, uriAttributes } from "./lists/uri.js";
 type Whitelist<T extends string> = Record<string, boolean> & Record<T, boolean>;
 
 const makeWhitelist = <T extends string>(items: readonly T[]): Whitelist<T> => {
-	return Object.fromEntries(
-		items.map((item) => [item, true]),
-	) as Whitelist<T>;
+	return Object.fromEntries(items.map((item) => [item, true])) as Whitelist<T>;
 };
 
 export class HtmlSanitizer {
-	public tagWhitelist = makeWhitelist<TagName>(tags);
-	public attributeWhitelist = makeWhitelist<AttributeName>(attributes);
-	public cssWhitelist = makeWhitelist<CssPropertyName>(cssProperties);
-	public uriAttributes = makeWhitelist<UriAttributeName>(uriAttributes);
-	public schemaWhiteList = makeWhitelist<ProtocolName>(protocols);
+	public tagWhitelist: Whitelist<TagName> = makeWhitelist<TagName>(tags);
+	public attributeWhitelist: Whitelist<AttributeName> = makeWhitelist<AttributeName>(attributes);
+	public cssWhitelist: Whitelist<CssPropertyName> = makeWhitelist<CssPropertyName>(cssProperties);
+	public uriAttributes: Whitelist<UriAttributeName> = makeWhitelist<UriAttributeName>(uriAttributes);
+	public schemaWhiteList: Whitelist<ProtocolName> = makeWhitelist<ProtocolName>(protocols);
 
 	private contentTagWhiteList: Record<string, boolean> = {
 		FORM: true,
@@ -82,33 +80,18 @@ export class HtmlSanitizer {
 
 				for (let i = 0; i < node.attributes.length; i++) {
 					const attr = node.attributes[i];
-					if (
-						this.attributeWhitelist[attr.name] &&
-						!(attr.value in doc)
-					) {
+					if (this.attributeWhitelist[attr.name] && !(attr.value in doc)) {
 						if (attr.name === "style") {
 							for (let s = 0; s < node.style.length; s++) {
 								const styleName = node.style[s];
-								if (
-									this.cssWhitelist[styleName] &&
-									newNode instanceof HTMLElement
-								) {
-									newNode.style.setProperty(
-										styleName,
-										node.style.getPropertyValue(styleName),
-									);
+								if (this.cssWhitelist[styleName] && newNode instanceof HTMLElement) {
+									newNode.style.setProperty(styleName, node.style.getPropertyValue(styleName));
 								}
 							}
 						} else if (newNode instanceof HTMLElement) {
 							if (this.uriAttributes[attr.name]) {
 								//if this is an "uri" attribute, that can have "JavaScript:" or something
-								if (
-									attr.value.indexOf(":") > -1 &&
-									!this.startsWithAny(
-										attr.value,
-										allowedSchemas,
-									)
-								) {
+								if (attr.value.indexOf(":") > -1 && !this.startsWithAny(attr.value, allowedSchemas)) {
 									continue;
 								}
 							}
@@ -141,10 +124,7 @@ export class HtmlSanitizer {
 
 		const resultElement = makeSanitizedCopy(doc.body);
 
-		return (resultElement as HTMLElement).innerHTML.replace(
-			/div><div/g,
-			"div>\n<div",
-		); //replace is just for cleaner code
+		return (resultElement as HTMLElement).innerHTML.replace(/div><div/g, "div>\n<div"); //replace is just for cleaner code
 	};
 
 	private startsWithAny(str: string, substrings: string[]): boolean {
