@@ -3,7 +3,7 @@
 	"version": "3.2.0",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/atulin/HtmlSanitizer.git"
+		"url": "git+https://github.com/Atulin/HtmlSanitizer.git"
 	},
 	"exports": [
 		"./src/HtmlSanitizer.ts"
@@ -15,10 +15,10 @@
 	"types": "./src/HtmlSanitizer.d.ts",
 	"type": "module",
 	"bugs": {
-		"url": "https://github.com/atulin/HtmlSanitizer/issues"
+		"url": "https://github.com/Atulin/HtmlSanitizer/issues"
 	},
 	"description": "Client-side (browser-based) HTML sanitizer for front end",
-	"homepage": "https://github.com/atulin/HtmlSanitizer#readme",
+	"homepage": "https://github.com/Atulin/HtmlSanitizer#readme",
 	"keywords": [
 		"html",
 		"sanitize",
