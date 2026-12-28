@@ -1,29 +1,47 @@
 {
-	"name": "@atulin/htmlsanitizer",
-	"version": "3.0.0",
+	"name": "@angius/htmlsanitizer",
+	"version": "3.1.0",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/atulin/HtmlSanitizer.git"
 	},
-	"exports": ["./dist/index.js"],
-	"types": "./dist/index.d.ts",
+	"exports": [
+		"./src/HtmlSanitizer.ts"
+	],
+	"files": [
+		"./dist/*.js",
+		"./dist/*.d.ts"
+	],
+	"types": "./src/HtmlSanitizer.d.ts",
 	"type": "module",
 	"bugs": {
 		"url": "https://github.com/atulin/HtmlSanitizer/issues"
 	},
 	"description": "Client-side (browser-based) HTML sanitizer for front end",
 	"homepage": "https://github.com/atulin/HtmlSanitizer#readme",
-	"keywords": ["html", "sanitize", "sanitizer"],
+	"keywords": [
+		"html",
+		"sanitize",
+		"sanitizer"
+	],
 	"license": "MIT",
 	"scripts": {
-		"build": "bun run ./build.ts"
+		"build": "bun build ./src/HtmlSanitizer.ts --outdir ./dist --format esm --dts"
+	},
+	"compilerOptions": {
+		"strict": true,
+		"lib": [
+			"esnext",
+			"dom"
+		],
+		"jsx": "react-jsx"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "1.9.4",
-		"@types/bun": "^1.2.10",
-		"typescript": "^5.8.3"
+		"@biomejs/biome": "2.6.12",
+		"@types/bun": "^1.5.0",
+		"typescript": "^7.1.2"
 	},
 	"dependencies": {
-		"bun-plugin-isolated-decl": "^0.2.0"
+		"bun-plugin-isolated-decl": "^0.2.9"
 	}
 }

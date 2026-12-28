@@ -88,9 +88,10 @@ export class HtmlSanitizer {
 		"pw:",
 	]; //which "protocols" are allowed in "href", "src" etc
 
-	private uriAttributes: Record<string, boolean> = {
+	public uriAttributes: Record<string, boolean> = {
 		href: true,
 		action: true,
+		src: true,
 	};
 
 	public SanitizeHtml = (
@@ -100,7 +101,7 @@ export class HtmlSanitizer {
 		let input = htmlString.trim();
 		if (input === "") {
 			return "";
-		} //to save performance
+		}
 
 		//firefox "bogus node" workaround for wysiwyg's
 		if (input === "<br>") {
@@ -113,7 +114,7 @@ export class HtmlSanitizer {
 
 		const doc = _parser.parseFromString(input, "text/html");
 
-		//DOM clobbering check (damn you firefox)
+		//DOM clobbering check
 		if (doc.body.tagName !== "BODY") {
 			doc.body.remove();
 		}
