@@ -1,4 +1,4 @@
-﻿{
+{
 	"compilerOptions": {
 		"lib": ["ESNext", "DOM"],
 		"module": "NodeNext",
